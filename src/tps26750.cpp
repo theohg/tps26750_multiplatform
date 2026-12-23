@@ -209,6 +209,21 @@ int TPS26750::getLastError()
 // Core Register Access (Unique Address Protocol)
 // ============================================================================
 
+// Byte Count the device returns for its fixed-size registers, 0 when not checked.
+static uint8_t expectedByteCount(uint8_t reg)
+{
+    switch (reg)
+    {
+        case TPS26750_REG_MODE:                return 4;
+        case TPS26750_REG_INT_EVENT1:          return 11;
+        case TPS26750_REG_RX_SOURCE_CAPS:      return 53;
+        case TPS26750_REG_ACTIVE_CONTRACT_PDO: return 6;
+        case TPS26750_REG_ACTIVE_CONTRACT_RDO: return 12;
+        case TPS26750_REG_AUTONEGOTIATE_SINK:  return 24;
+        default:                               return 0;
+    }
+}
+
 bool TPS26750::readRegister(uint8_t reg, uint8_t* dest, uint8_t len)
 {
     _error = TPS26750_OK;
@@ -235,6 +250,15 @@ bool TPS26750::readRegister(uint8_t reg, uint8_t* dest, uint8_t len)
 
     uint8_t bytesReturned = tempBuffer[0];
     if (bytesReturned == 0)
+    {
+        _error = TPS26750_ERR_I2C;
+        return false;
+    }
+
+    // After an interrupted transfer the device can answer with unrelated memory
+    // contents. The Byte Count is then wrong: report an error, not garbage.
+    uint8_t expected = expectedByteCount(reg);
+    if (expected != 0 && bytesReturned != expected)
     {
         _error = TPS26750_ERR_I2C;
         return false;

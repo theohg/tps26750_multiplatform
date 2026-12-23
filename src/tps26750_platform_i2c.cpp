@@ -14,15 +14,17 @@
 // Per-transaction I2C timeout for the RP2040 path. A blocking transfer hangs
 // forever if a slave clock-stretches indefinitely or the bus locks up; bounding
 // it lets the failure propagate through the existing bool returns instead of
-// freezing the caller's loop. 5 ms is generous at 400 kHz (each byte ~22.5 us).
-#define TPS26750_RP2040_I2C_TIMEOUT_US 5000u
+// freezing the caller's loop. The TPS26750 stretches the clock for about 10 ms
+// while it handles a USB-C attach: giving up earlier leaves it in the middle of a
+// transfer, and it then answers the next reads with unrelated memory contents.
+#define TPS26750_RP2040_I2C_TIMEOUT_US 50000u
 #endif
 
 #ifdef TPS26750_PLATFORM_STM32
 // Per-transaction I2C timeout (ms) for the STM32 HAL path. HAL_MAX_DELAY blocks
 // forever on the same clock-stretch/bus-lockup failures the RP2040 bound above
-// guards against; 5 ms mirrors that bound so the failure propagates instead.
-#define TPS26750_STM32_I2C_TIMEOUT_MS 5u
+// guards against; 50 ms mirrors that bound so the failure propagates instead.
+#define TPS26750_STM32_I2C_TIMEOUT_MS 50u
 #endif
 
 /**
